@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package liquidationheatmap.v1;
+
+option go_package = ".;v1";
+
+import "common.proto";
+import "google/api/annotations.proto";
+
+// ============================================================
+// 数据结构定义
+// ============================================================
+
+/**
+ * K线数据
+ * 
+ * 标准的OHLCV K线结构
+ */
+message Candle {
+  /** K线起始时间（Unix秒时间戳，包含） */
+  int64 time_start = 1;
+  /** K线结束时间（Unix秒时间戳，不包含） */
+  int64 time_end = 2;
+  /** 开盘价 */
+  double open = 3;
+  /** 最高价 */
+  double high = 4;
+  /** 最低价 */
+  double low = 5;
+  /** 收盘价 */
+  double close = 6;
+  /** 成交量（USDT） */
+  string volume = 7;
+}
+
+// ============================================================
+// 请求消息定义
+// ============================================================
+
+/**
+ * 获取K线请求
+ * 
+ * HTTP Method: GET
+ * HTTP Path: /v1/candles
+ * 
+ * 请求示例:
+ * GET /v1/candles?exchange=EXCHANGE_BINANCE&symbol=SYMBOL_BTCUSDT&start_time=1699900800&end_time=1699987200&interval=INTERVAL_5M
+ */
+message GetCandlesReq {
+  /** 交易所（可选，默认使用服务器配置） */
+  Exchange exchange = 1;
+  /** 交易对（可选，默认使用服务器配置） */
+  Symbol symbol = 2;
+  /** 查询开始时间（Unix秒时间戳，必填） */
+  int64 start_time = 3;
+  /** 查询结束时间（Unix秒时间戳，必填） */
+  int64 end_time = 4;
+  /** K线时间颗粒度（必填） */
+  Interval interval = 5;
+}
+
+// ============================================================
+// 响应消息定义
+// ============================================================
+
+/**
+ * 获取K线响应
+ */
+message GetCandlesRes {
+  /** 请求参数回显 */
+  GetCandlesReq request = 1;
+  /** K线数据列表（按时长排序） */
+  repeated Candle candles = 2;
+}
+
+// ============================================================
+// 服务定义
+// ============================================================
+
+/**
+ * K线服务
+ * 
+ * 提供BTCUSDT永续合约的K线数据查询功能。
+ * 数据来源：Binance Futures
+ * 交易对：BTCUSDT
+ */
+service CandleService {
+  /**
+   * 获取K线数据
+   * 
+   * 返回标准OHLCV格式的K线数据。
+   */
+  rpc GetCandles(GetCandlesReq) returns (GetCandlesRes) {
+    option (google.api.http) = {
+      get: "/v1/candles"
+    };
+  }
+}

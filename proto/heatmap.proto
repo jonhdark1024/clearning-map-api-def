@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package liquidationheatmap.v1;
+
+option go_package = ".;v1";
+
+import "common.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+// ============================================================
+// 数据结构定义
+// ============================================================
+
+/**
+ * 热力图单元格
+ * 
+ * 热力图的基本单元，每个单元格对应一个时间-价格组合。
+ * 
+ * 渲染说明：
+ */
+
+message Int32List {
+  repeated int32 values = 1;
+}
+
+// ============================================================
+// 请求消息定义
+// ============================================================
+
+/**
+ * 获取热力图请求
+ * 
+ * HTTP Method: GET
+ * HTTP Path: /v1/heatmap
+ * 
+ * 请求示例:
+ * GET /v1/heatmap?exchange=EXCHANGE_BINANCE&symbol=SYMBOL_BTCUSDT&start_time=1699900800&end_time=1699987200&bucket_size=100&interval=INTERVAL_5M
+ */
+message GetHeatmapReq {
+  /** 交易所（可选，默认使用服务器配置） */
+  Exchange exchange = 1;
+  /** 交易对（可选，默认使用服务器配置） */
+  Symbol symbol = 2;
+  /** 查询开始时间（Unix秒时间戳，必填） */
+  int64 start_time = 3;
+  /** 查询结束时间（Unix秒时间戳，必填） */
+  int64 end_time = 4;
+  /** 价格区间大小（固定金额，如100表示每$100一档，决定Y轴单元格高度，必填） */
+  double bucket_size = 5;
+  /** 时间聚合粒度（决定X轴单元格宽度，可选，默认INTERVAL_5M） */
+  Interval interval = 6;
+}
+
+// ============================================================
+// 响应消息定义
+// ============================================================
+
+/**
+ * 获取热力图响应
+ * 
+ * 返回可直接用于渲染热力图的扁平化数据。
+ */
+message GetHeatmapRes {
+  /** 请求参数回显 */
+  GetHeatmapReq request = 1;
+  /** 实际使用的交易所 */
+  string exchange = 2;
+  /** 多头清算热力图数据点列表（按时长和价格排序） */
+  map<int32, Int32List> long_cells = 3;
+  /** 空头清算热力图数据点列表（按时长和价格排序） */
+  map<int32, Int32List> short_cells = 4;
+}
+
+// ============================================================
+// 服务定义
+// ============================================================
+
+/**
+ * 清算热力图服务
+ * 
+ * 提供BTCUSDT永续合约的清算热力图数据查询功能。
+ * 数据来源：Binance Futures
+ * 交易对：BTCUSDT
+ */
+service HeatmapService {
+  /**
+   * 获取热力图数据
+   * 
+   * 返回扁平化的热力图数据点，前端可直接渲染。
+   */
+  rpc GetHeatmap(GetHeatmapReq) returns (GetHeatmapRes) {
+    option (google.api.http) = {
+      get: "/v1/heatmap"
+    };
+  }
+}
+
+/**
+ * 健康检查服务
+ */
+service HealthService {
+  rpc Check(google.protobuf.Empty) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      get: "/health"
+    };
+  }
+}
